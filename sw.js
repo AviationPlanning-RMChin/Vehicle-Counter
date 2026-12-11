@@ -1,5 +1,5 @@
-// Offline support: serve from cache first, refresh the cache in the background when online.
-const CACHE = 'vehicle-counter-v4';
+// Offline support: network first so edits show up immediately, cache as the offline fallback.
+const CACHE = 'vehicle-counter-v5';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon.png'];
 
 self.addEventListener('install', e => {
@@ -7,14 +7,15 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// Delete older caches: caches.match searches all of them, oldest first, so stale copies would win.
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
 
 self.addEventListener('fetch', e => {
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(cached => {
-    const fresh = fetch(e.request).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-      return res;
-    }).catch(() => cached);
-    return cached || fresh;
-  }));
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    return res;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
