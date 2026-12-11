@@ -1,7 +1,7 @@
 # Vehicle Counter
 
 A tap counter for watching a road. Each tap logs the time and the vehicle type
-(Car, Truck, Bus, Motorcycle, Other), and you can export the log as a CSV.
+(Truck or Other), and you can export the log as a CSV.
 It runs offline on an iPhone once it is installed.
 
 ## Install on iPhone (needs internet once)
@@ -17,7 +17,7 @@ Set Settings → Display → Auto-Lock to Never if the screen keeps sleeping.
 - Tap a vehicle button each time one passes. **Truck** is a truck driving past.
 - **Park · Roadside** / **Park · Dock**: a truck has stopped. It gets a number (T1, T2…) and a
   live timer card. Cards are listed longest-parked first.
-  - Tap a colour dot on the card to match it to the truck you're watching (optional).
+  - Tap a colour dot and type in the Notes box (company, plate, trailer…) to tell trucks apart. Both optional; notes save as you type.
   - Tap **Left** when it drives off. **✕** removes a card if it didn't actually park.
   - Timers run from the saved start time, so refreshing, locking the phone or switching apps
     never stops or resets them.
@@ -29,9 +29,9 @@ Set Settings → Display → Auto-Lock to Never if the screen keeps sleeping.
 ## CSV format
 One row per vehicle. Parked trucks also count as Trucks.
 ```
-id,type,activity,location,truck,colour,start_iso,start_local,end_iso,end_local,parked_minutes
-1,Car,passing,,,,2026-12-11T15:01:02.000Z,2026-12-11 10:01:02,,,
-2,Truck,parked,Dock,T1,Red,2026-12-11T15:02:10.000Z,2026-12-11 10:02:10,2026-12-11T15:20:40.000Z,2026-12-11 10:20:40,18.50
+id,type,activity,location,truck,colour,start_iso,start_local,end_iso,end_local,parked_minutes,notes
+1,Other,passing,,,,2026-12-11T15:01:02.000Z,2026-12-11 10:01:02,,,,
+2,Truck,parked,Dock,T1,Red,2026-12-11T15:02:10.000Z,2026-12-11 10:02:10,2026-12-11T15:20:40.000Z,2026-12-11 10:20:40,18.50,"FedEx, 53ft trailer"
 ```
 A truck still parked when you export shows `still parked` in `parked_minutes`.
 

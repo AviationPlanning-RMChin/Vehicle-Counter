@@ -45,11 +45,9 @@
   #stats span { font-size: 10px; color: var(--green); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; }
   #last { text-align: center; color: var(--muted); font-size: 13px; min-height: 18px; margin: 2px 0 4px; }
 
-  #grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 0 8px; }
-  #grid button { grid-column: span 2; }
-  #grid button:nth-child(n+4) { grid-column: span 3; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; padding: 0 8px; }
   #grid button {
-    height: 66px; border: 0; border-radius: 18px 6px 18px 6px; box-shadow: var(--shadow);
+    height: 76px; border: 0; border-radius: 18px 6px 18px 6px; box-shadow: var(--shadow);
     font-size: 15px; font-weight: 700; line-height: 1.05;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
@@ -73,7 +71,7 @@
   .card {
     background: #fff; border-radius: 16px; box-shadow: var(--shadow); margin-bottom: 8px;
     border-left: 8px solid var(--chip, var(--grey)); padding: 10px 10px 8px 12px;
-    display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "id time left" "chips chips chips";
+    display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "id time left" "chips chips chips" "note note note";
     align-items: center; column-gap: 10px; row-gap: 8px;
     animation: enter .35s var(--spring);
   }
@@ -96,6 +94,13 @@
   .chips { grid-area: chips; display: flex; gap: 8px; }
   .chips button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #c9c8d8; background: var(--c); padding: 0; }
   .chips button.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--navy); }
+  /* 16px stops iOS zooming in when the box is tapped */
+  .note {
+    grid-area: note; width: 100%; font: inherit; font-size: 16px; color: var(--navy);
+    border: 1px solid #d8d7e6; border-radius: 10px; padding: 8px 10px; background: #fafafd;
+    user-select: text; -webkit-user-select: text;
+  }
+  .note:focus { outline: none; border-color: var(--green); background: #fff; }
 
   footer { display: flex; gap: 6px; padding: 6px 8px 8px; background: #f6f6fa; }
   footer button { flex: 1; padding: 13px 0; border: 2px solid var(--navy); border-radius: 12px; background: #fff; color: var(--navy); font-weight: 600; }
@@ -134,10 +139,7 @@
 <script>
 // Edit these lists to change the buttons. Count buttons: [label, background, text colour] (CHIN palette)
 const TYPES = [
-  ['Car', '#00aeef', '#262261'],
   ['Truck', '#32a248', '#fff'],
-  ['Bus', '#efea43', '#262261'],
-  ['Motorcycle', '#b71f38', '#fff'],
   ['Other', '#a1cd41', '#262261'],
 ];
 // Colour chips for telling parked trucks apart: [name, swatch]
@@ -214,6 +216,15 @@ $('parked').addEventListener('click', e => {
   }
 });
 
+// Notes save as you type (no re-render, so the keyboard stays up)
+$('parked').addEventListener('input', e => {
+  if (!e.target.classList.contains('note')) return;
+  const r = S.records.find(x => x.id === +e.target.closest('.card').dataset.id);
+  if (r) { r.note = e.target.value; save(); }
+});
+
+const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
 function cardHTML(r) {
   const sw = COLOURS.find(c => c[0] === r.colour);
   return `<div class="card" data-id="${r.id}" style="${sw ? `--chip:${sw[1]}` : ''}">
@@ -221,6 +232,7 @@ function cardHTML(r) {
     <div class="time"><b data-start="${r.start}">${dur(Date.now() - r.start)}</b><span>since ${clock(r.start)}${r.colour ? ' · ' + r.colour : ''}</span></div>
     <div class="actions"><button class="leave">Left</button><button class="cancel" aria-label="Remove">✕</button></div>
     <div class="chips">${COLOURS.map(([n, hex]) => `<button data-c="${n}" style="--c:${hex}" class="${r.colour === n ? 'on' : ''}" aria-label="${n}"></button>`).join('')}</div>
+    <input class="note" type="text" placeholder="Notes: company, plate, trailer…" aria-label="Notes for ${r.label}" value="${esc(r.note || '')}" autocomplete="off">
   </div>`;
 }
 
@@ -271,11 +283,13 @@ $('clear').addEventListener('click', () => {
 $('export').addEventListener('click', async () => {
   const iso = t => t ? new Date(t).toISOString() : '';
   const loc = t => t ? localTime(new Date(t)) : '';
-  const csv = 'id,type,activity,location,truck,colour,start_iso,start_local,end_iso,end_local,parked_minutes\n' +
+  const quote = s => s ? `"${s.replace(/"/g, '""').replace(/\s*\n\s*/g, ' ')}"` : '';
+  const csv = 'id,type,activity,location,truck,colour,start_iso,start_local,end_iso,end_local,parked_minutes,notes\n' +
     S.records.map(r => [
       r.id, r.type, r.loc ? 'parked' : 'passing', r.loc || '', r.label || '', r.colour || '',
       iso(r.start), loc(r.start), iso(r.end), loc(r.end),
       !r.loc ? '' : r.end ? ((r.end - r.start) / 60000).toFixed(2) : 'still parked',
+      quote(r.note),
     ].join(',')).join('\n') + '\n';
   const name = `vehicle-count-${localTime(new Date()).slice(0, 16).replace(' ', '-').replace(':', '')}.csv`;
   const file = new File([csv], name, { type: 'text/csv' });
