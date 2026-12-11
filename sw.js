@@ -1,5 +1,5 @@
 // Offline support: serve from cache first, refresh the cache in the background when online.
-const CACHE = 'vehicle-counter-v2';
+const CACHE = 'vehicle-counter-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon.png'];
 
 self.addEventListener('install', e => {

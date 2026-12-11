@@ -14,20 +14,31 @@ Export after each session anyway: deleting the app deletes its data.
 Set Settings → Display → Auto-Lock to Never if the screen keeps sleeping.
 
 ## Use
-- Tap a vehicle button each time one passes. **Undo** removes the last tap.
-- The header shows the total, the time since the first tap and vehicles per hour.
+- Tap a vehicle button each time one passes. **Truck** is a truck driving past.
+- **Park · Roadside** / **Park · Dock**: a truck has stopped. It gets a number (T1, T2…) and a
+  live timer card. Cards are listed longest-parked first.
+  - Tap a colour dot on the card to match it to the truck you're watching (optional).
+  - Tap **Left** when it drives off. **✕** removes a card if it didn't actually park.
+  - Timers run from the saved start time, so refreshing, locking the phone or switching apps
+    never stops or resets them.
+- **Undo** reverses the last action: a tap, a park, or a Left (the truck goes back on the clock).
+- The header shows the total, how many trucks are parked now, and vehicles per hour.
 - **Export CSV** opens the share sheet: Save to Files, AirDrop or Mail.
-- **Clear** deletes the log, after you confirm.
+- **Clear** deletes everything, after you confirm.
 
 ## CSV format
+One row per vehicle. Parked trucks also count as Trucks.
 ```
-timestamp_iso,local_time,type
-2026-12-11T14:03:22.418Z,2026-12-11 09:03:22,Truck
+id,type,activity,location,truck,colour,start_iso,start_local,end_iso,end_local,parked_minutes
+1,Car,passing,,,,2026-12-11T15:01:02.000Z,2026-12-11 10:01:02,,,
+2,Truck,parked,Dock,T1,Red,2026-12-11T15:02:10.000Z,2026-12-11 10:02:10,2026-12-11T15:20:40.000Z,2026-12-11 10:20:40,18.50
 ```
+A truck still parked when you export shows `still parked` in `parked_minutes`.
 
 ## Change the vehicle types
-Edit the `TYPES` list at the top of the script in `index.html`. If you change any
-file, bump `CACHE` in `sw.js` (`v1` → `v2`) so installed copies pick up the change.
+Edit the `TYPES` (count buttons) or `COLOURS` (truck colour dots) lists at the top of the
+script in `index.html`. If you change any file, bump `CACHE` in `sw.js` (for example `v3` → `v4`)
+so installed copies pick up the change.
 
 ## Run locally
 `python -m http.server 8000`, then open http://localhost:8000.
