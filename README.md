@@ -5,7 +5,7 @@ A tap counter for watching a road. Each tap logs the time and the vehicle type
 It runs offline on an iPhone once it is installed.
 
 ## Install on iPhone (needs internet once)
-1. Open https://gavho.github.io/Vehicle-Counter/ in **Safari**.
+1. Open https://AviationPlanning-RMChin.github.io/Vehicle-Counter/ in **Safari**.
 2. Tap Share → **Add to Home Screen**.
 3. Open it from the home screen once. From then on it works with no signal.
 
