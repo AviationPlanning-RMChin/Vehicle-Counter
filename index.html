@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Counter">
+<meta name="theme-color" content="#262261">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Vehicle Counter</title>
+<style>
+  /* CHIN theme: Internal-Planning-Support-Tool/src/data/theme.ts */
+  :root { --navy: #262261; --green: #32a248; --lime: #a1cd41; --yellow: #efea43; --sky: #00aeef; --red: #b71f38; --orange: #ef5411; --grey: #e7e6e6; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #fff; color: var(--navy);
+    font: 16px "Segoe UI", -apple-system, system-ui, sans-serif;
+    display: flex; flex-direction: column;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  #brand {
+    background: var(--navy); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 6px solid var(--lime);
+  }
+  #brand svg { height: 26px; }
+  #brand h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  header { display: flex; justify-content: space-around; padding: 10px 8px 2px; text-align: center; }
+  header b { display: block; font-size: 30px; font-variant-numeric: tabular-nums; }
+  header span { font-size: 11px; color: var(--green); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; }
+  #last { text-align: center; color: #5b5890; font-size: 14px; min-height: 20px; }
+  #grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
+  #grid button:first-child:nth-last-child(odd) ~ button:last-child,
+  #grid button:only-child { grid-column: span 2; }
+  #grid button {
+    border: 0; border-radius: 22px 6px 22px 6px; font: inherit; font-size: 24px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    transition: transform .08s, filter .08s;
+  }
+  #grid button small { font-size: 42px; font-variant-numeric: tabular-nums; }
+  #grid button.flash { transform: scale(.96); filter: brightness(1.25); }
+  footer { display: flex; gap: 8px; padding: 0 8px 8px; }
+  footer button {
+    flex: 1; padding: 14px 0; border: 2px solid var(--navy); border-radius: 12px;
+    background: #fff; color: var(--navy); font: inherit; font-weight: 600;
+  }
+  footer #export { background: var(--navy); color: #fff; }
+  footer button:disabled { opacity: .35; }
+</style>
+</head>
+<body>
+<div id="brand">
+  <!-- CHIN logomark, geometry from Internal-Planning-Support-Tool/src/components/ChinMark.tsx -->
+  <svg viewBox="0 0 321 268" aria-hidden="true"><g transform="translate(64.6,0) skewX(-13.55)">
+    <path d="M22,0 H251 V268 H0 V22 A22,22 0 0 1 22,0 Z" fill="#fff"/>
+    <path d="M100,54 A20,20 0 0 1 120,34 H150.3 V268 H100 Z" fill="#32a248"/>
+    <path d="M150.3,34 H200.7 V268 H150.3 Z" fill="#a1cd41"/>
+    <path d="M200.7,34 H251 V240 A28,28 0 0 1 223,268 H200.7 Z" fill="#efea43"/>
+  </g></svg>
+  <h1>Vehicle Counter</h1>
+</div>
+<header>
+  <div><b id="total">0</b><span>Total</span></div>
+  <div><b id="elapsed">0:00</b><span>Elapsed</span></div>
+  <div><b id="rate">–</b><span>Per hour</span></div>
+</header>
+<div id="last"></div>
+<div id="grid"></div>
+<footer>
+  <button id="undo">Undo</button>
+  <button id="export">Export CSV</button>
+  <button id="clear">Clear</button>
+</footer>
+<script>
+// Edit this list to change the buttons: [label, background, text colour] (CHIN palette)
+const TYPES = [
+  ['Car', '#00aeef', '#262261'],
+  ['Truck', '#32a248', '#fff'],
+  ['Bus', '#efea43', '#262261'],
+  ['Motorcycle', '#b71f38', '#fff'],
+  ['Other', '#a1cd41', '#262261'],
+];
+const KEY = 'vehicle-counter-log';
+let log = JSON.parse(localStorage.getItem(KEY) || '[]'); // [{t: epoch ms, type}]
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const localTime = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+const buttons = {};
+for (const [type, colour, text] of TYPES) {
+  const b = document.createElement('button');
+  b.style.background = colour;
+  b.style.color = text;
+  b.innerHTML = `${type}<small>0</small>`;
+  b.addEventListener('click', () => tap(type, b));
+  $('grid').append(b);
+  buttons[type] = b;
+}
+
+function save() { localStorage.setItem(KEY, JSON.stringify(log)); }
+
+function tap(type, b) {
+  log.push({ t: Date.now(), type });
+  save();
+  render();
+  b.classList.add('flash');
+  setTimeout(() => b.classList.remove('flash'), 120);
+  if (navigator.vibrate) navigator.vibrate(20);
+  keepAwake();
+}
+
+function render() {
+  for (const type in buttons) {
+    buttons[type].querySelector('small').textContent = log.filter(e => e.type === type).length;
+  }
+  $('total').textContent = log.length;
+  const last = log[log.length - 1];
+  $('last').textContent = last ? `Last: ${last.type} at ${localTime(new Date(last.t)).slice(11)}` : 'Tap a button when a vehicle passes';
+  $('undo').disabled = $('export').disabled = $('clear').disabled = !log.length;
+  tick();
+}
+
+function tick() {
+  if (!log.length) { $('elapsed').textContent = '0:00'; $('rate').textContent = '–'; return; }
+  const ms = Date.now() - log[0].t;
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  $('elapsed').textContent = h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+  // a rate from under a minute of data is noise
+  $('rate').textContent = ms < 60000 ? '–' : Math.round(log.length / (ms / 3600000));
+}
+setInterval(tick, 1000);
+
+$('undo').addEventListener('click', () => { log.pop(); save(); render(); });
+
+$('clear').addEventListener('click', () => {
+  if (confirm(`Delete all ${log.length} entries? Export first if you need them.`)) { log = []; save(); render(); }
+});
+
+$('export').addEventListener('click', async () => {
+  const csv = 'timestamp_iso,local_time,type\n' +
+    log.map(e => `${new Date(e.t).toISOString()},${localTime(new Date(e.t))},${e.type}`).join('\n') + '\n';
+  const name = `vehicle-count-${localTime(new Date()).slice(0, 16).replace(' ', '-').replace(':', '')}.csv`;
+  const file = new File([csv], name, { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+// Keep the screen on while counting, where the browser allows it.
+let wakeLock = null;
+async function keepAwake() {
+  if (wakeLock || !navigator.wakeLock) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.onrelease = () => { wakeLock = null; }; } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && log.length) keepAwake(); });
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+render();
+</script>
+</body>
+</html>
