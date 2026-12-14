@@ -18,6 +18,7 @@ Set Settings → Display → Auto-Lock to Never if the screen keeps sleeping.
 - **Park · Roadside** / **Park · Dock**: a truck has stopped. It gets a number (T1, T2…) and a
   live timer card. The most recently parked truck is at the top;
   tap **Newest first** / **Oldest first** to flip the order.
+  - **Search notes** shows only the parked trucks whose notes contain what you type. Parking a truck clears the search.
   - Tap a colour dot (the rainbow one opens a colour picker) and type in the Notes box (company, plate, trailer…) to tell trucks apart. Both optional; notes save as you type.
   - Tap **Left** when it drives off. **✕** removes a card if it didn't actually park.
   - Timers run from the saved start time, so refreshing, locking the phone or switching apps
