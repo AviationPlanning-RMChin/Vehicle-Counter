@@ -1,5 +1,5 @@
 // Offline support: network first so edits show up immediately, cache as the offline fallback.
-const CACHE = 'vehicle-counter-v5';
+const CACHE = 'vehicle-counter-v6';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon.png'];
 
 self.addEventListener('install', e => {
