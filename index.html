@@ -91,9 +91,15 @@
   .card .actions { grid-area: left; display: flex; align-items: center; gap: 6px; }
   .card .leave { border: 0; border-radius: 12px; background: var(--green); color: #fff; font-weight: 700; padding: 12px 14px; }
   .card .cancel { border: 0; background: none; color: var(--muted); font-size: 18px; padding: 8px 4px; }
-  .chips { grid-area: chips; display: flex; gap: 8px; }
+  .chips { grid-area: chips; display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #c9c8d8; background: var(--c); padding: 0; }
-  .chips button.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--navy); }
+  .chips input {
+    appearance: none; -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #c9c8d8; padding: 0; cursor: pointer;
+    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  }
+  .chips input::-webkit-color-swatch { opacity: 0; }
+  .chips input::-moz-color-swatch { opacity: 0; }
+  .chips .on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--navy); }
   /* 16px stops iOS zooming in when the box is tapped */
   .note {
     grid-area: note; width: 100%; font: inherit; font-size: 16px; color: var(--navy);
@@ -143,7 +149,7 @@ const TYPES = [
   ['Other', '#a1cd41', '#262261'],
 ];
 // Colour chips for telling parked trucks apart: [name, swatch]
-const COLOURS = [['White', '#ffffff'], ['Red', '#d62828'], ['Blue', '#1d4ed8'], ['Green', '#2f9e44'], ['Yellow', '#facc15'], ['Black', '#111111'], ['Other', '#9ca3af']];
+const COLOURS = [['Red', '#d62828'], ['Orange', '#f97316'], ['Yellow', '#facc15'], ['Green', '#2f9e44'], ['Blue', '#1d4ed8'], ['Purple', '#8b2fc9'], ['Brown', '#7b4a21'], ['Black', '#111111'], ['Grey', '#9ca3af']];
 
 const KEY = 'vehicle-counter-v2';
 // records: one per vehicle {id, type, start, end?, loc?, label?, colour?}; history: undo stack; oldestFirst?: parked list order
@@ -216,22 +222,29 @@ $('parked').addEventListener('click', e => {
   }
 });
 
-// Notes save as you type (no re-render, so the keyboard stays up)
+// Notes and custom colours save as you go (no re-render, so the keyboard or colour picker stays open)
 $('parked').addEventListener('input', e => {
-  if (!e.target.classList.contains('note')) return;
-  const r = S.records.find(x => x.id === +e.target.closest('.card').dataset.id);
-  if (r) { r.note = e.target.value; save(); }
+  const card = e.target.closest('.card');
+  const r = S.records.find(x => x.id === +card.dataset.id); if (!r) return;
+  if (e.target.type === 'color') {
+    r.colour = e.target.value;
+    card.style.setProperty('--chip', r.colour);
+    card.querySelector('.time span').textContent = `since ${clock(r.start)} · Custom`;
+    for (const c of card.querySelector('.chips').children) c.classList.toggle('on', c === e.target);
+  } else r.note = e.target.value;
+  save();
 });
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function cardHTML(r) {
-  const sw = COLOURS.find(c => c[0] === r.colour);
-  return `<div class="card" data-id="${r.id}" style="${sw ? `--chip:${sw[1]}` : ''}">
+  const custom = r.colour && r.colour[0] === '#'; // picked from the wheel, stored as hex
+  const hex = custom ? r.colour : (COLOURS.find(c => c[0] === r.colour) || [])[1];
+  return `<div class="card" data-id="${r.id}" style="${hex ? `--chip:${hex}` : ''}">
     <div class="id"><b>${r.label}</b><span class="badge ${r.loc}">${r.loc}</span></div>
-    <div class="time"><b data-start="${r.start}">${dur(Date.now() - r.start)}</b><span>since ${clock(r.start)}${r.colour ? ' · ' + r.colour : ''}</span></div>
+    <div class="time"><b data-start="${r.start}">${dur(Date.now() - r.start)}</b><span>since ${clock(r.start)}${r.colour ? ' · ' + (custom ? 'Custom' : r.colour) : ''}</span></div>
     <div class="actions"><button class="leave">Left</button><button class="cancel" aria-label="Remove">✕</button></div>
-    <div class="chips">${COLOURS.map(([n, hex]) => `<button data-c="${n}" style="--c:${hex}" class="${r.colour === n ? 'on' : ''}" aria-label="${n}"></button>`).join('')}</div>
+    <div class="chips">${COLOURS.map(([n, hex]) => `<button data-c="${n}" style="--c:${hex}" class="${r.colour === n ? 'on' : ''}" aria-label="${n}"></button>`).join('')}<input type="color" class="${custom ? 'on' : ''}" aria-label="Custom colour" value="${custom ? r.colour : '#000000'}"></div>
     <input class="note" type="text" placeholder="Notes: company, plate, trailer…" aria-label="Notes for ${r.label}" value="${esc(r.note || '')}" autocomplete="off">
   </div>`;
 }

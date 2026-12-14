@@ -18,7 +18,7 @@ Set Settings → Display → Auto-Lock to Never if the screen keeps sleeping.
 - **Park · Roadside** / **Park · Dock**: a truck has stopped. It gets a number (T1, T2…) and a
   live timer card. The most recently parked truck is at the top;
   tap **Newest first** / **Oldest first** to flip the order.
-  - Tap a colour dot and type in the Notes box (company, plate, trailer…) to tell trucks apart. Both optional; notes save as you type.
+  - Tap a colour dot (the rainbow one opens a colour picker) and type in the Notes box (company, plate, trailer…) to tell trucks apart. Both optional; notes save as you type.
   - Tap **Left** when it drives off. **✕** removes a card if it didn't actually park.
   - Timers run from the saved start time, so refreshing, locking the phone or switching apps
     never stops or resets them.
@@ -34,6 +34,7 @@ id,type,activity,location,truck,colour,start_iso,start_local,end_iso,end_local,p
 1,Other,passing,,,,2026-12-11T15:01:02.000Z,2026-12-11 10:01:02,,,,
 2,Truck,parked,Dock,T1,Red,2026-12-11T15:02:10.000Z,2026-12-11 10:02:10,2026-12-11T15:20:40.000Z,2026-12-11 10:20:40,18.50,"FedEx, 53ft trailer"
 ```
+Colours chosen with the picker export as a hex code such as `#ff8800`.
 A truck still parked when you export shows `still parked` in `parked_minutes`.
 
 ## Change the vehicle types
